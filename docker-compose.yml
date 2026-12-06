@@ -6,4 +6,6 @@ services:
       - "8080:8080"
     environment:
       HAELEN_PDF_MAX_UPLOAD_MB: "100"
+      # Uncomment to enable AI Extract and AI Summary
+      # ANTHROPIC_API_KEY: "sk-ant-..."
     restart: unless-stopped

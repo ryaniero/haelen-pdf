@@ -31,3 +31,9 @@ input, select { font: inherit; padding: 8px; border-radius: 6px; border: 1px sol
 #status { margin: 0; min-height: 1.2em; }
 footer { padding: 32px 0; color: var(--muted); font-size: 13px; margin-top: auto; }
 footer a { color: inherit; }
+nav button.ai::before { content: "✦ "; color: var(--accent); }
+nav button.ai.active::before { color: #fff; }
+#result { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.result-bar { display: flex; justify-content: space-between; align-items: center; }
+#result pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px;
+  overflow: auto; max-height: 420px; white-space: pre-wrap; font-size: 13px; }

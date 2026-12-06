@@ -29,6 +29,16 @@ const TOOLS = [
       { name: "dpi", label: "DPI", type: "number", value: 150 } ] },
   { id: "images-to-pdf", name: "Images → PDF", desc: "One page per image, in the order selected.",
     multiple: true, accept: "image/*", field: "files", options: [] },
+  { id: "ai/extract", name: "AI Extract", ai: true,
+    desc: "Pull fields out of a PDF as JSON. Pick a preset, list your own fields, or both. Scanned PDFs work too.",
+    accept: ".pdf", field: "file",
+    options: [
+      { name: "preset", label: "Preset", type: "select", choices: ["", "invoice", "receipt", "resume", "contract"] },
+      { name: "fields", label: "Extra fields (comma-separated)", placeholder: "po_number, payment_terms" } ] },
+  { id: "ai/summarize", name: "AI Summary", ai: true,
+    desc: "Summarise a PDF. Only what the document says.",
+    accept: ".pdf", field: "file",
+    options: [{ name: "length", label: "Length", type: "select", choices: ["short", "detailed"] }] },
 ];
 
 const nav = document.getElementById("tools");
@@ -40,10 +50,15 @@ const statusEl = document.getElementById("status");
 const dropLabel = document.getElementById("drop-label");
 let current = null;
 
+const resultEl = document.getElementById("result");
+const resultPre = document.getElementById("result-text");
+let aiEnabled = true;
+
 for (const tool of TOOLS) {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.textContent = tool.name;
+  if (tool.ai) btn.classList.add("ai");
   btn.onclick = () => select(tool, btn);
   nav.appendChild(btn);
 }
@@ -58,7 +73,9 @@ function select(tool, btn) {
   fileInput.multiple = !!tool.multiple;
   fileInput.accept = tool.accept;
   dropLabel.textContent = tool.multiple ? "Choose files" : "Choose a file";
-  statusEl.textContent = "";
+  statusEl.textContent = tool.ai && !aiEnabled
+    ? "AI is off on this server. Set ANTHROPIC_API_KEY to enable it." : "";
+  resultEl.hidden = true;
   optionsEl.innerHTML = "";
   for (const opt of tool.options) {
     const label = document.createElement("label");
@@ -66,7 +83,7 @@ function select(tool, btn) {
     let input;
     if (opt.type === "select") {
       input = document.createElement("select");
-      for (const c of opt.choices) input.add(new Option(c, c));
+      for (const c of opt.choices) input.add(new Option(c || "(none)", c));
     } else {
       input = document.createElement("input");
       input.type = opt.type || "text";
@@ -92,12 +109,20 @@ form.addEventListener("submit", async (e) => {
   const data = new FormData();
   for (const f of fileInput.files) data.append(current.field, f);
   optionsEl.querySelectorAll("input, select").forEach(i => data.append(i.name, i.value));
-  statusEl.textContent = "Working…";
+  statusEl.textContent = current.ai ? "Reading the document… this can take 10-30 seconds." : "Working…";
+  resultEl.hidden = true;
   try {
     const res = await fetch(`/api/${current.id}`, { method: "POST", body: data });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(typeof err.detail === "string" ? err.detail : `Request failed (${res.status})`);
+    }
+    if ((res.headers.get("Content-Type") || "").includes("application/json")) {
+      const body = await res.json();
+      resultPre.textContent = body.summary !== undefined ? body.summary : JSON.stringify(body, null, 2);
+      resultEl.hidden = false;
+      statusEl.textContent = "Done.";
+      return;
     }
     const blob = await res.blob();
     const name = (res.headers.get("Content-Disposition") || "").match(/filename="(.+)"/)?.[1] || "result";
@@ -114,5 +139,15 @@ form.addEventListener("submit", async (e) => {
     statusEl.textContent = err.message;
   }
 });
+
+document.getElementById("copy").onclick = async () => {
+  await navigator.clipboard.writeText(resultPre.textContent);
+  statusEl.textContent = "Copied.";
+};
+
+fetch("/api/health").then(r => r.json()).then(h => {
+  aiEnabled = !!h.ai_enabled;
+  if (!aiEnabled) nav.querySelectorAll("button.ai").forEach(b => b.title = "AI is off on this server");
+}).catch(() => {});
 
 select(TOOLS[0], nav.querySelector("button"));
