@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>haelen-pdf</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>haelen<span>pdf</span></h1>
+  <p>Self-hosted PDF tools. Files are processed in memory and never stored.</p>
+</header>
+
+<main>
+  <nav id="tools"></nav>
+
+  <section id="panel" hidden>
+    <h2 id="tool-title"></h2>
+    <p id="tool-desc" class="muted"></p>
+    <form id="tool-form">
+      <label class="drop">
+        <input type="file" id="files" name="files">
+        <span id="drop-label">Choose files</span>
+      </label>
+      <div id="options"></div>
+      <button type="submit">Run</button>
+      <p id="status" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<footer>haelen-pdf v0.1.0 · <a href="/docs">API docs</a></footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

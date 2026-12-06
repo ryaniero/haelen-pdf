@@ -1,0 +1,9 @@
+services:
+  haelen-pdf:
+    build: .
+    image: haelen-pdf:latest
+    ports:
+      - "8080:8080"
+    environment:
+      HAELEN_PDF_MAX_UPLOAD_MB: "100"
+    restart: unless-stopped
